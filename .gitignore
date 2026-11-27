@@ -1,0 +1,17 @@
+.plant-seg-venv/
+.venv/
+outputs/
+__pycache__/
+.DS_Store
+setup.log
+ZeroPlantSeg/output/
+*.pth
+*.safetensors
+*.pth.*
+build/
+*.o
+*.so
+*.pth.*
+build/
+*.o
+*.so
