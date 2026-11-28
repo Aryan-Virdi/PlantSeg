@@ -1,19 +1,18 @@
 """Run ZeroPlantSeg's 3 stages on a folder of images, file each stage's output, and build before/after contact sheets.
 
-python run_zps.py --images ~/Documents/cse-404-dataset/four-aryan_dataset_clean_oriented --limit 10   # quick trial
-"""
+python run_zps.py --images ~/datasets/four-aryan_dataset_clean_oriented --limit 10   # quick trial"""
 import argparse
 import os
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path 
 
 from PIL import Image
 
 from contact_sheet import make_sheets
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent  
 
 
 def tiles(im, n):

@@ -135,6 +135,28 @@ def fetch(rel, url, sha):
         FAILED.append(f"download {rel} (get it from {url})")
 
 
+GDINO_ATTN = ZPS / "GroundingDINO/groundingdino/models/GroundingDINO/ms_deform_attn.py"
+
+
+def patch_gdino():
+    """The GroundingDINO fork's compiled CUDA op (_C) is never built here (the fork is imported from PYTHONPATH, not
+    installed), yet its attention layer calls _C whenever the input is on a GPU. Use its pure-PyTorch implementation
+    unless _C actually loaded. Idempotent; edits bytes so line endings are kept."""
+    label = "patch GroundingDINO: fall back to PyTorch attention when _C is not built"
+    old, new = b"torch.cuda.is_available() and value.is_cuda", b'"_C" in globals() and torch.cuda.is_available() and value.is_cuda'
+    try:
+        src = GDINO_ATTN.read_bytes()
+        if new in src:
+            return print(f"{label} ... already applied")
+        if old not in src:
+            raise ValueError("expected line not found in ms_deform_attn.py")
+        GDINO_ATTN.write_bytes(src.replace(old, new))
+        print(f"{label} ... ok")
+    except Exception as e:
+        print(f"{label} ... FAILED ({e})")
+        FAILED.append(f"{label}: edit {GDINO_ATTN.relative_to(ROOT)} by hand")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cuda", default="auto", help="PyTorch build on Linux/Windows: auto, cpu, or a tag such as cu126")
@@ -181,6 +203,7 @@ def main():
             fetch(*w)
         FAILED.extend(f"missing {r}: run ZeroPlantSeg/ckpt_download.sh (Git Bash or WSL on Windows)" for r in MANUAL if not (ZPS / r).exists())
 
+    patch_gdino()
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), str(ZPS / "GroundingDINO")])}   # same as run_zps.py
     for m in ENTRY:
         run([sys.executable, "-c", f"import {m}"], f"smoke test: import {m}.py", cwd=ZPS, env=env)
