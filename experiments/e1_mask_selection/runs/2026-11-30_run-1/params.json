@@ -1,0 +1,28 @@
+{
+  "candidates": [
+    "exg_t0.06",
+    "exg_t0.06_sh0.45",
+    "exg_t0.06_sh0.60"
+  ],
+  "precomputed": {},
+  "work_long_side": 1536,
+  "thresh_mode": "otsu",
+  "floor": null,
+  "ceil": null,
+  "morph": {
+    "close_frac": 0.004,
+    "hole_frac": 0.0005,
+    "min_comp_frac": 0.0002
+  },
+  "index_defaults": {
+    "exg": {
+      "floor": 0.03,
+      "ceil": 0.12
+    },
+    "vari": {
+      "floor": 0.03,
+      "ceil": 0.15
+    }
+  },
+  "n_photos": 228
+}
