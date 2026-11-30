@@ -1,0 +1,79 @@
+{
+  "params": {
+    "short_side": 1000,
+    "exg_thr": 0.06,
+    "roi_shadow_frac": 0.45,
+    "min_roi_frac": 0.03,
+    "glare_l": 235,
+    "glare_chroma": 15.0,
+    "min_chroma": 12.0,
+    "ang_lo": 30.0,
+    "ang_hi": 175.0,
+    "sigma": 6.0,
+    "min_support": 0.3,
+    "spread_floor": 0.5,
+    "z_thresh": 2.5,
+    "min_dev_deg": 3.0,
+    "min_area_frac": 0.0005,
+    "brown_angle": 75.0,
+    "abs_angle": null
+  },
+  "baseline_deg": 122.22904205322266,
+  "spread_deg": 8.918392350769043,
+  "records": [
+    {
+      "photo": "unhealthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        4498,
+        3170,
+        4841,
+        3491
+      ],
+      "area_px": 55976,
+      "area_pct_of_roi": 0.2384,
+      "deviation_score": 2.931,
+      "peak_score": 3.764,
+      "mean_hue_deg": 96.09,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    },
+    {
+      "photo": "unhealthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        2669,
+        3046,
+        2999,
+        3414
+      ],
+      "area_px": 43000,
+      "area_pct_of_roi": 0.1832,
+      "deviation_score": 3.086,
+      "peak_score": 3.798,
+      "mean_hue_deg": 94.71,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    },
+    {
+      "photo": "unhealthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        4661,
+        3513,
+        4815,
+        3637
+      ],
+      "area_px": 13893,
+      "area_pct_of_roi": 0.0592,
+      "deviation_score": 2.937,
+      "peak_score": 3.466,
+      "mean_hue_deg": 96.04,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    }
+  ]
+}

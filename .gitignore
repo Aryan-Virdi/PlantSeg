@@ -16,3 +16,4 @@ build/
 *.o
 *.so
 /ZeroPlantSeg/*.npy
+IMG*.png*

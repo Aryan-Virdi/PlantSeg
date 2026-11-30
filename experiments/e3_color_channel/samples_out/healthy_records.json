@@ -1,0 +1,115 @@
+{
+  "params": {
+    "short_side": 1000,
+    "exg_thr": 0.06,
+    "roi_shadow_frac": 0.45,
+    "min_roi_frac": 0.03,
+    "glare_l": 235,
+    "glare_chroma": 15.0,
+    "min_chroma": 12.0,
+    "ang_lo": 30.0,
+    "ang_hi": 175.0,
+    "sigma": 6.0,
+    "min_support": 0.3,
+    "spread_floor": 0.5,
+    "z_thresh": 2.5,
+    "min_dev_deg": 3.0,
+    "min_area_frac": 0.0005,
+    "brown_angle": 75.0,
+    "abs_angle": null
+  },
+  "baseline_deg": 118.0247573852539,
+  "spread_deg": 1.9055310150146483,
+  "records": [
+    {
+      "photo": "healthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        2969,
+        3976,
+        3213,
+        4370
+      ],
+      "area_px": 36999,
+      "area_pct_of_roi": 0.1535,
+      "deviation_score": 2.97,
+      "peak_score": 4.101,
+      "mean_hue_deg": 112.37,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    },
+    {
+      "photo": "healthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        2271,
+        163,
+        2455,
+        373
+      ],
+      "area_px": 19032,
+      "area_pct_of_roi": 0.0789,
+      "deviation_score": 3.1,
+      "peak_score": 4.111,
+      "mean_hue_deg": 112.12,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    },
+    {
+      "photo": "healthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        3453,
+        4490,
+        3650,
+        4640
+      ],
+      "area_px": 17105,
+      "area_pct_of_roi": 0.071,
+      "deviation_score": 2.76,
+      "peak_score": 3.445,
+      "mean_hue_deg": 112.77,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    },
+    {
+      "photo": "healthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        116,
+        1315,
+        270,
+        1529
+      ],
+      "area_px": 16884,
+      "area_pct_of_roi": 0.07,
+      "deviation_score": 2.755,
+      "peak_score": 3.153,
+      "mean_hue_deg": 112.77,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    },
+    {
+      "photo": "healthy",
+      "class_name": "color_yellowing",
+      "source": "color_stat",
+      "bbox_xyxy": [
+        283,
+        386,
+        446,
+        540
+      ],
+      "area_px": 14792,
+      "area_pct_of_roi": 0.0614,
+      "deviation_score": 3.022,
+      "peak_score": 3.699,
+      "mean_hue_deg": 112.27,
+      "sigma": 6.0,
+      "z_thresh": 2.5
+    }
+  ]
+}
