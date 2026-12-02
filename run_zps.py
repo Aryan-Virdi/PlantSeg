@@ -1,18 +1,20 @@
 """Run ZeroPlantSeg's 3 stages on a folder of images, file each stage's output, and build before/after contact sheets.
 
-python run_zps.py --images ~/datasets/four-aryan_dataset_clean_oriented --limit 10   # quick trial"""
+python run_zps.py --images ~/Documents/cse-404-dataset/four-aryan_dataset_clean_oriented --limit 10   # quick trial
+"""
 import argparse
 import os
 import shutil
 import subprocess
 import sys
-from pathlib import Path 
+import time
+from pathlib import Path
 
 from PIL import Image
 
 from contact_sheet import make_sheets
 
-ROOT = Path(__file__).resolve().parent  
+ROOT = Path(__file__).resolve().parent
 
 
 def tiles(im, n):
@@ -36,6 +38,7 @@ ap.add_argument("--ext", default=".jpg", help="image extension")
 ap.add_argument("--size", type=int, default=1024, help="tile size ZeroPlantSeg expects (its yaml output_img_size)")
 ap.add_argument("--start", default="mask_collection", choices=["mask_collection", "leaf_instance_seg", "plant_instance_seg"],
                 help="resume here after a failed run, reusing earlier stages' output kept in _raw/")
+ap.add_argument("--resume", action="store_true", help="with --start 2/3: skip tiles whose output for that stage already exists")
 ap.add_argument("--limit", type=int, help="only process the first N images")
 ap.add_argument("--out", type=Path, default=ROOT / "outputs")
 ap.add_argument("--sheets-only", action="store_true", help="skip ZeroPlantSeg; rebuild sheets from existing outputs")
@@ -59,9 +62,25 @@ if not a.sheets_only:
     if a.start == "mask_collection":                  # fresh run: drop leftovers, stale masks from earlier runs break stage 2
         shutil.rmtree(raw, ignore_errors=True)
     (ZPS / "output" / "temp").mkdir(parents=True, exist_ok=True)   # stage 3 writes/reads scratch files relative to ZeroPlantSeg/
-    for script, extra, _ in list(STAGES.values())[list(STAGES).index(a.start):]:           # stages 2-3 read stage 1's output from raw/, so move afterwards
+    t0 = time.time()
+    masks, hid = raw / "leaf_mask" / a.config / a.mode, raw / "_hidden"
+    for script, extra, sub in list(STAGES.values())[list(STAGES).index(a.start):]:           # stages 2-3 read stage 1's output from raw/, so move afterwards
         env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), str(ZPS / "GroundingDINO")]), "PYTORCH_ENABLE_MPS_FALLBACK": "1"}   # sitecustomize.py (CUDA -> MPS shim) + the bundled GroundingDINO fork as `groundingdino`
-        subprocess.run([sys.executable, script, *common, *extra], cwd=ZPS, check=True, env=env)
+        if a.resume and sub != "leaf_mask":            # park the leaf masks of tiles this stage already finished
+            done = raw / sub / a.config / a.mode
+            for d in (done.iterdir() if done.is_dir() else []):
+                if (masks / d.stem).is_dir():
+                    hid.mkdir(exist_ok=True)
+                    shutil.move(masks / d.stem, hid / d.stem)
+        try:
+            subprocess.run([sys.executable, script, *common, *extra], cwd=ZPS, check=True, env=env)
+        finally:
+            for d in list(hid.glob("*")):              # always put them back, even if the stage failed
+                shutil.move(d, masks / d.name)
+    (run / "_cache").mkdir(exist_ok=True)           # stage 3 drops per-tile .npy files into ZeroPlantSeg/; keep them with the run
+    for f in ZPS.glob("*.npy"):
+        if f.stat().st_mtime >= t0:
+            shutil.move(f, run / "_cache" / f.name)
 
 stems = sorted(((p.stem, p) for p in inp.iterdir()), key=lambda t: -len(t[0]))   # longest first: IMG_10 before IMG_1
 for stage, (_, _, sub) in STAGES.items():
