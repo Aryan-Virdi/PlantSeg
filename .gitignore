@@ -17,3 +17,6 @@ build/
 *.so
 /ZeroPlantSeg/*.npy
 IMG*.png*
+experiments/e3_color_channel/samples_in/*
+experiments/e3_color_channel/samples_out/*
+experiments/e3_color_channel/runs/*
