@@ -1,8 +1,9 @@
 """Auto-imported by Python in the ZeroPlantSeg subprocesses (run_zps.py puts this folder on PYTHONPATH).
-- Always: restores np.int/np.float/... removed in NumPy 1.24.
+- Always: restores what NumPy 1.24 removed (np.int/np.float/... aliases, object arrays from ragged lists).
 - Without CUDA (Mac, CPU-only machines): redirects hardcoded CUDA requests to MPS/CPU, float16 -> float32 and, on MPS,
   float64 -> float32. Machines with CUDA are left alone.
 Set ZPS_DEVICE=cpu (or mps) to force the fallback even when CUDA exists."""
+import functools
 import os
 
 import numpy as np
@@ -11,6 +12,21 @@ import torch
 for _n, _t in {"int": int, "float": float, "bool": bool, "object": object, "complex": complex, "str": str}.items():
     if _n not in vars(np):                         # old code (detectron2 forks, OVSeg, ...) still uses these aliases
         setattr(np, _n, _t)
+
+
+def _ragged_ok(fn):                                # NumPy < 1.24 turned ragged input into an object array; 1.24+ raises
+    @functools.wraps(fn)
+    def wrapper(obj, *a, **k):
+        try:
+            return fn(obj, *a, **k)
+        except ValueError as e:
+            if "inhomogeneous" in str(e) and not a and "dtype" not in k:
+                return fn(obj, dtype=object, **k)
+            raise
+    return wrapper
+
+
+np.array, np.asarray, np.asanyarray = map(_ragged_ok, (np.array, np.asarray, np.asanyarray))
 
 if os.environ.get("ZPS_DEVICE") or not torch.cuda.is_available():
     DEV = os.environ.get("ZPS_DEVICE") or ("mps" if torch.backends.mps.is_available() else "cpu")

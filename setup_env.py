@@ -136,25 +136,42 @@ def fetch(rel, url, sha):
 
 
 GDINO_ATTN = ZPS / "GroundingDINO/groundingdino/models/GroundingDINO/ms_deform_attn.py"
+PLANT_SEG = ZPS / "plant_segmentation.py"
+KEYPOINT_CALL = b"clustering_points, mask_ids = get_leaf_root_wls(bgr_img_path, masks_dir, eps, grounding_dino_model)"
 
 
-def patch_gdino():
-    """The GroundingDINO fork's compiled CUDA op (_C) is never built here (the fork is imported from PYTHONPATH, not
-    installed), yet its attention layer calls _C whenever the input is on a GPU. Use its pure-PyTorch implementation
-    unless _C actually loaded. Idempotent; edits bytes so line endings are kept."""
-    label = "patch GroundingDINO: fall back to PyTorch attention when _C is not built"
-    old, new = b"torch.cuda.is_available() and value.is_cuda", b'"_C" in globals() and torch.cuda.is_available() and value.is_cuda'
+def patch(path, old, new, label):
+    """Replace `old` with `new` once in a vendored file. Idempotent (skips if `new` is already there); works on bytes and
+    follows the file's own line endings."""
     try:
-        src = GDINO_ATTN.read_bytes()
+        src = path.read_bytes()
+        nl = b"\r\n" if b"\r\n" in src else b"\n"
+        new = new.replace(b"\n", nl)
         if new in src:
             return print(f"{label} ... already applied")
         if old not in src:
-            raise ValueError("expected line not found in ms_deform_attn.py")
-        GDINO_ATTN.write_bytes(src.replace(old, new))
+            raise ValueError(f"expected text not found in {path.name}")
+        path.write_bytes(src.replace(old, new, 1))
         print(f"{label} ... ok")
     except Exception as e:
         print(f"{label} ... FAILED ({e})")
-        FAILED.append(f"{label}: edit {GDINO_ATTN.relative_to(ROOT)} by hand")
+        FAILED.append(f"{label}: edit {path.relative_to(ROOT)} by hand")
+
+
+def patch_vendored():
+    # 1) The GroundingDINO fork's compiled CUDA op (_C) is never built here (the fork is imported from PYTHONPATH, not
+    #    installed), yet its attention layer calls _C whenever the input is on a GPU: use the pure-PyTorch path unless _C loaded.
+    patch(GDINO_ATTN, b"torch.cuda.is_available() and value.is_cuda", b'"_C" in globals() and torch.cuda.is_available() and value.is_cuda',
+          "patch GroundingDINO: fall back to PyTorch attention when _C is not built")
+    # 2) A leaf whose keypoint calculation failed comes back as a scalar (NaN/None) instead of an (x, y) pair, which breaks
+    #    clustering. Drop such leaves (points and mask ids stay aligned) and say so.
+    patch(PLANT_SEG, KEYPOINT_CALL, KEYPOINT_CALL + b"""
+        # setup_env.py patch: drop leaves whose keypoint is not a finite (x, y) pair
+        keep = [i for i, p in enumerate(clustering_points) if np.shape(p) == (2,) and np.all(np.isfinite(p))] if len(clustering_points) == len(mask_ids) else list(range(len(mask_ids)))
+        if len(keep) < len(mask_ids):
+            print(f"WARNING {img_name}: dropped {len(mask_ids) - len(keep)} of {len(mask_ids)} leaf masks without a valid keypoint")
+            clustering_points, mask_ids = np.asarray([clustering_points[i] for i in keep], dtype=float).reshape(-1, 2), [mask_ids[i] for i in keep]""",
+          "patch plant_segmentation: drop leaves without a valid keypoint")
 
 
 def main():
@@ -203,7 +220,7 @@ def main():
             fetch(*w)
         FAILED.extend(f"missing {r}: run ZeroPlantSeg/ckpt_download.sh (Git Bash or WSL on Windows)" for r in MANUAL if not (ZPS / r).exists())
 
-    patch_gdino()
+    patch_vendored()
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), str(ZPS / "GroundingDINO")])}   # same as run_zps.py
     for m in ENTRY:
         run([sys.executable, "-c", f"import {m}"], f"smoke test: import {m}.py", cwd=ZPS, env=env)

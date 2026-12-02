@@ -171,6 +171,11 @@ def plant_segmentation(bgr_img_dir, masks_dirs: list, config_path, output_dir, s
         
         # calc leaf keypoints
         clustering_points, mask_ids = get_leaf_root_wls(bgr_img_path, masks_dir, eps, grounding_dino_model)
+        # setup_env.py patch: drop leaves whose keypoint is not a finite (x, y) pair
+        keep = [i for i, p in enumerate(clustering_points) if np.shape(p) == (2,) and np.all(np.isfinite(p))] if len(clustering_points) == len(mask_ids) else list(range(len(mask_ids)))
+        if len(keep) < len(mask_ids):
+            print(f"WARNING {img_name}: dropped {len(mask_ids) - len(keep)} of {len(mask_ids)} leaf masks without a valid keypoint")
+            clustering_points, mask_ids = np.asarray([clustering_points[i] for i in keep], dtype=float).reshape(-1, 2), [mask_ids[i] for i in keep]
         np.save(os.path.join("./",img_name),clustering_points)
         # clustering
         if len(clustering_points) > 0:
